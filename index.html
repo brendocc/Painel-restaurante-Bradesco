@@ -86,6 +86,147 @@
 <body class="bg-[#F7F9FA] text-[#111827] min-h-screen flex flex-col md:flex-row antialiased select-none pb-16 md:pb-0">
 
   <!-- ========================================================================
+       TELA DE AUTENTICAÇÃO (LOGIN & CADASTRO) — VISÍVEL POR PADRÃO
+       ======================================================================== -->
+  <div id="auth-screen" class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-[#111928] relative overflow-hidden">
+    <!-- Fundo decorativo sutil -->
+    <div class="absolute inset-0 pointer-events-none opacity-30"
+         style="background: radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.25), transparent 45%), radial-gradient(circle at 85% 80%, rgba(19, 138, 114, 0.25), transparent 45%);"></div>
+
+    <!-- Card Principal (Inspirado no layout split moderno) -->
+    <div class="relative z-10 w-full max-w-4xl rounded-3xl bg-[#1A202C] border border-white/10 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+
+      <!-- Coluna Esquerda: Formulário -->
+      <div class="md:col-span-7 p-6 sm:p-10 flex flex-col justify-between relative z-10 bg-[#1A202C]/95">
+        <!-- Topo do Card -->
+        <div class="flex items-center justify-between gap-4 mb-8">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#2563EB] inline-block shadow-sm shadow-[#2563EB]/60"></span>
+            <span class="text-white font-bold text-sm tracking-tight">Sabor &amp; Brasa.</span>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-medium">
+            <button type="button" onclick="alternarModoAuth('login')" id="auth-nav-login" class="text-white transition">Entrar</button>
+            <button type="button" onclick="alternarModoAuth('cadastro')" id="auth-nav-cadastro" class="text-[#8E9CAE] hover:text-white transition">Criar conta</button>
+          </div>
+        </div>
+
+        <!-- Estado de verificação inicial de sessão -->
+        <div id="auth-loading-sessao" class="hidden py-12 text-center space-y-3">
+          <div class="w-8 h-8 border-2 border-[#2563EB] border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-xs text-[#94A3B8]">Verificando sessão...</p>
+        </div>
+
+        <!-- Conteúdo do Formulário -->
+        <div id="auth-form-container" class="space-y-5">
+          <div>
+            <div id="auth-eyebrow" class="text-[11px] font-semibold uppercase tracking-widest text-[#8E9CAE] mb-1.5">
+              ACESSO RESTRITO
+            </div>
+            <h1 id="auth-titulo" class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Entrar na conta<span class="text-[#2563EB]">.</span>
+            </h1>
+            <p id="auth-subtitulo" class="text-xs text-[#8E9CAE] mt-2">
+              <span id="auth-switch-texto">Não tem conta?</span>
+              <button type="button" id="auth-switch-link" onclick="alternarModoAuth('cadastro')" class="text-[#3B82F6] hover:text-[#60A5FA] font-semibold ml-1 underline-offset-2 hover:underline">
+                Criar uma conta
+              </button>
+            </p>
+          </div>
+
+          <!-- Mensagem de erro ou sucesso -->
+          <div id="auth-alerta" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium border"></div>
+
+          <form id="auth-form" onsubmit="enviarFormularioAuth(event)" class="space-y-3.5" novalidate>
+            <!-- Campo E-mail -->
+            <div class="relative rounded-xl bg-[#252D3D] border border-white/10 focus-within:border-[#3B82F6] focus-within:ring-2 focus-within:ring-[#3B82F6]/30 transition px-3.5 py-2">
+              <label for="auth-email" class="block text-[10px] font-medium text-[#8E9CAE]">E-mail</label>
+              <div class="flex items-center gap-2 mt-0.5">
+                <input id="auth-email" type="email" autocomplete="email" required placeholder="gerencia@saborebrasa.com"
+                       class="w-full bg-transparent text-sm text-white placeholder-[#64748B] focus:outline-none">
+                <svg class="w-4 h-4 text-[#8E9CAE] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Campo Senha -->
+            <div class="relative rounded-xl bg-[#252D3D] border border-white/10 focus-within:border-[#3B82F6] focus-within:ring-2 focus-within:ring-[#3B82F6]/30 transition px-3.5 py-2">
+              <label for="auth-senha" class="block text-[10px] font-medium text-[#8E9CAE]">
+                Senha <span id="auth-senha-hint" class="hidden text-[#64748B]">(mínimo 6 caracteres)</span>
+              </label>
+              <div class="flex items-center gap-2 mt-0.5">
+                <input id="auth-senha" type="password" autocomplete="current-password" required placeholder="••••••••"
+                       class="w-full bg-transparent text-sm text-white placeholder-[#64748B] focus:outline-none">
+                <button type="button" onclick="alternarVisibilidadeSenha()" aria-label="Mostrar ou ocultar senha"
+                        class="text-[#8E9CAE] hover:text-white transition flex-shrink-0">
+                  <svg id="auth-eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Botões -->
+            <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <button type="button" id="auth-btn-secundario" onclick="alternarModoAuth('cadastro')"
+                      class="px-5 py-2.5 rounded-full bg-[#374151] hover:bg-[#4B5563] text-white text-xs font-semibold transition text-center">
+                Criar uma conta
+              </button>
+              <button type="submit" id="auth-btn-submit"
+                      class="flex-1 px-6 py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-xs font-semibold shadow-lg shadow-[#2563EB]/30 transition flex items-center justify-center gap-2">
+                <span id="auth-btn-texto">Entrar</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="mt-8 pt-4 border-t border-white/5 flex items-center justify-between text-[11px] text-[#64748B]">
+          <span>Painel de Operações</span>
+          <span>Restaurante Sabor &amp; Brasa</span>
+        </div>
+      </div>
+
+      <!-- Coluna Direita: Painel visual atmosférico com divisor curvo pontilhado -->
+      <div class="hidden md:flex md:col-span-5 relative bg-gradient-to-br from-[#111928] via-[#132A2E] to-[#0F172A] p-8 flex-col justify-between overflow-hidden">
+        <!-- Divisor curvo pontilhado inspirado na referência -->
+        <svg class="absolute inset-y-0 -left-6 h-full w-16 text-white/15 pointer-events-none" viewBox="0 0 60 400" fill="none" preserveAspectRatio="none">
+          <path d="M35 0 C 5 90, 55 170, 25 250 C 5 310, 45 360, 20 400" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 6"/>
+        </svg>
+
+        <div class="relative z-10 text-right">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-medium text-[#94A3B8]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#138A72]"></span>
+            Sessão protegida
+          </span>
+        </div>
+
+        <div class="relative z-10 space-y-3 my-auto pl-4">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#138A72] to-[#0A5747] flex items-center justify-center text-white shadow-lg shadow-[#138A72]/25">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+            </svg>
+          </div>
+          <h2 class="text-lg font-bold text-white leading-snug">Gestão em tempo real do restaurante.</h2>
+          <p class="text-xs text-[#94A3B8] leading-relaxed">
+            Acompanhe faturamento por unidade, taxa de serviço, canais de venda e base de clientes em um só lugar.
+          </p>
+        </div>
+
+        <div class="relative z-10 flex justify-end items-end">
+          <span class="text-2xl font-black tracking-tighter text-white/90 select-none">.SB</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       CONTAINER DO DASHBOARD (COMEÇA ESCONDIDO ATÉ VALIDAR SESSÃO NA API)
+       ======================================================================== -->
+  <div id="app-dashboard" class="hidden w-full min-h-screen flex flex-col md:flex-row">
+
+  <!-- ========================================================================
        MOBILE DRAWER BACKDROP
        ======================================================================== -->
   <div id="mobile-drawer-backdrop" onclick="fecharMenuMobile()" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden md:hidden transition-opacity"></div>
@@ -122,7 +263,7 @@
              src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80" 
              alt="Sara Cooper">
         <div class="flex-1 min-w-0">
-          <div class="text-white text-xs font-semibold truncate">Sara Cooper</div>
+          <div id="usuario-logado-email" class="text-white text-xs font-semibold truncate">Sara Cooper</div>
           <div class="text-[#64748B] text-[10px] truncate">Gerência Operacional</div>
         </div>
       </div>
@@ -221,6 +362,15 @@
           </svg>
           <span class="hidden sm:inline">Adicionar Cliente</span>
           <span class="sm:hidden">Novo</span>
+        </button>
+
+        <!-- Botão Sair (visível no desktop e celular) -->
+        <button id="btn-sair" type="button" onclick="sairDaConta()"
+                class="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-[#E5E7EB] bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-[#4B5563] text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          <span>Sair</span>
         </button>
       </div>
     </header>
@@ -1181,6 +1331,8 @@
       </div>
     </div>
   </div>
+
+  </div><!-- FIM #app-dashboard -->
 
   <!-- ========================================================================
        TOAST NOTIFICATION
@@ -6824,9 +6976,204 @@
       }, 3500);
     }
 
+    // ========================================================================
+    // AUTENTICAÇÃO (LOGIN, CADASTRO E VERIFICAÇÃO DE SESSÃO)
+    // ========================================================================
+    const AUTH_API_BASE = "https://restaurante-aulas-api.vercel.app";
+    const AUTH_TOKEN_KEY = "sabor_brasa_auth_token";
+    let authModoAtual = "login";
+    let dashboardInicializado = false;
+
+    function mostrarAlertaAuth(mensagem, tipo = "erro") {
+      const alerta = document.getElementById("auth-alerta");
+      if (!alerta) return;
+      alerta.innerText = mensagem;
+      alerta.classList.remove("hidden", "bg-red-500/10", "border-red-500/30", "text-red-300", "bg-emerald-500/10", "border-emerald-500/30", "text-emerald-300");
+      if (tipo === "sucesso") {
+        alerta.classList.add("bg-emerald-500/10", "border-emerald-500/30", "text-emerald-300");
+      } else {
+        alerta.classList.add("bg-red-500/10", "border-red-500/30", "text-red-300");
+      }
+    }
+
+    function limparAlertaAuth() {
+      const alerta = document.getElementById("auth-alerta");
+      if (alerta) alerta.classList.add("hidden");
+    }
+
+    function alternarModoAuth(modo, mensagemSucesso = "") {
+      authModoAtual = modo === "cadastro" ? "cadastro" : "login";
+      const ehCadastro = authModoAtual === "cadastro";
+
+      document.getElementById("auth-eyebrow").innerText = ehCadastro ? "NOVO ACESSO" : "ACESSO RESTRITO";
+      document.getElementById("auth-titulo").innerHTML = ehCadastro
+        ? 'Criar nova conta<span class="text-[#2563EB]">.</span>'
+        : 'Entrar na conta<span class="text-[#2563EB]">.</span>';
+      document.getElementById("auth-switch-texto").innerText = ehCadastro ? "Já tem conta?" : "Não tem conta?";
+
+      const switchLink = document.getElementById("auth-switch-link");
+      switchLink.innerText = ehCadastro ? "Entrar" : "Criar uma conta";
+      switchLink.setAttribute("onclick", ehCadastro ? "alternarModoAuth('login')" : "alternarModoAuth('cadastro')");
+
+      const btnSec = document.getElementById("auth-btn-secundario");
+      btnSec.innerText = ehCadastro ? "Já tenho conta" : "Criar uma conta";
+      btnSec.setAttribute("onclick", ehCadastro ? "alternarModoAuth('login')" : "alternarModoAuth('cadastro')");
+
+      document.getElementById("auth-btn-texto").innerText = ehCadastro ? "Cadastrar" : "Entrar";
+      document.getElementById("auth-senha-hint").classList.toggle("hidden", !ehCadastro);
+      document.getElementById("auth-senha").setAttribute("autocomplete", ehCadastro ? "new-password" : "current-password");
+      document.getElementById("auth-nav-login").className = ehCadastro ? "text-[#8E9CAE] hover:text-white transition" : "text-white transition";
+      document.getElementById("auth-nav-cadastro").className = ehCadastro ? "text-white transition" : "text-[#8E9CAE] hover:text-white transition";
+
+      if (mensagemSucesso) {
+        mostrarAlertaAuth(mensagemSucesso, "sucesso");
+      } else {
+        limparAlertaAuth();
+      }
+    }
+
+    function alternarVisibilidadeSenha() {
+      const input = document.getElementById("auth-senha");
+      if (!input) return;
+      input.type = input.type === "password" ? "text" : "password";
+    }
+
+    function definirCarregandoAuth(carregando) {
+      const btn = document.getElementById("auth-btn-submit");
+      const txt = document.getElementById("auth-btn-texto");
+      if (!btn || !txt) return;
+      btn.disabled = carregando;
+      btn.classList.toggle("opacity-70", carregando);
+      btn.classList.toggle("cursor-not-allowed", carregando);
+      if (carregando) {
+        txt.innerText = authModoAtual === "cadastro" ? "Cadastrando..." : "Entrando...";
+      } else {
+        txt.innerText = authModoAtual === "cadastro" ? "Cadastrar" : "Entrar";
+      }
+    }
+
+    function liberarDashboard(email) {
+      const authScreen = document.getElementById("auth-screen");
+      const appDashboard = document.getElementById("app-dashboard");
+      const elEmail = document.getElementById("usuario-logado-email");
+
+      if (elEmail && email) elEmail.innerText = email;
+      if (authScreen) authScreen.classList.add("hidden");
+      if (appDashboard) appDashboard.classList.remove("hidden");
+
+      if (!dashboardInicializado) {
+        dashboardInicializado = true;
+        inicializarBanco();
+      }
+    }
+
+    function mostrarTelaAuth(mensagemErro = "") {
+      const authScreen = document.getElementById("auth-screen");
+      const appDashboard = document.getElementById("app-dashboard");
+      const loading = document.getElementById("auth-loading-sessao");
+      const formContainer = document.getElementById("auth-form-container");
+
+      if (appDashboard) appDashboard.classList.add("hidden");
+      if (authScreen) authScreen.classList.remove("hidden");
+      if (loading) loading.classList.add("hidden");
+      if (formContainer) formContainer.classList.remove("hidden");
+
+      if (mensagemErro) {
+        mostrarAlertaAuth(mensagemErro, "erro");
+      }
+    }
+
+    async function enviarFormularioAuth(event) {
+      event.preventDefault();
+      limparAlertaAuth();
+
+      const email = document.getElementById("auth-email").value.trim();
+      const senha = document.getElementById("auth-senha").value;
+
+      if (!email || !senha) {
+        mostrarAlertaAuth("Informe e-mail e senha.");
+        return;
+      }
+
+      if (authModoAtual === "cadastro" && senha.length < 6) {
+        mostrarAlertaAuth("A senha deve ter no mínimo 6 caracteres.");
+        return;
+      }
+
+      const rota = authModoAtual === "cadastro" ? "/api/usuarios" : "/api/login";
+      definirCarregandoAuth(true);
+
+      try {
+        const res = await fetch(`${AUTH_API_BASE}${rota}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, senha })
+        });
+        const dados = await res.json().catch(() => ({}));
+
+        if (authModoAtual === "cadastro") {
+          if (res.status === 201) {
+            document.getElementById("auth-senha").value = "";
+            alternarModoAuth("login", "Conta criada. Agora entre.");
+            return;
+          }
+          mostrarAlertaAuth(dados.erro || "Não foi possível concluir o cadastro.");
+          return;
+        }
+
+        if (res.status === 200 && dados.token) {
+          localStorage.setItem(AUTH_TOKEN_KEY, dados.token);
+          document.getElementById("auth-senha").value = "";
+          liberarDashboard(dados.email || email);
+          return;
+        }
+
+        mostrarAlertaAuth(dados.erro || "E-mail ou senha inválidos.");
+      } catch (err) {
+        mostrarAlertaAuth("Não foi possível conectar ao servidor de autenticação. Tente novamente.");
+      } finally {
+        definirCarregandoAuth(false);
+      }
+    }
+
+    async function verificarSessaoInicial() {
+      const token = localStorage.getItem(AUTH_TOKEN_KEY);
+      if (!token) {
+        mostrarTelaAuth();
+        return;
+      }
+
+      const loading = document.getElementById("auth-loading-sessao");
+      const formContainer = document.getElementById("auth-form-container");
+      if (loading) loading.classList.remove("hidden");
+      if (formContainer) formContainer.classList.add("hidden");
+
+      try {
+        const res = await fetch(`${AUTH_API_BASE}/api/sessao`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (res.status === 200) {
+          const dados = await res.json().catch(() => ({}));
+          liberarDashboard(dados.email || "");
+          return;
+        }
+
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        mostrarTelaAuth(res.status === 401 ? "Sua sessão expirou. Entre novamente." : "Não foi possível validar sua sessão.");
+      } catch (err) {
+        mostrarTelaAuth("API de autenticação indisponível no momento. Não foi possível validar a sessão.");
+      }
+    }
+
+    function sairDaConta() {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      window.location.reload();
+    }
+
     // Inicialização ao carregar o DOM
     document.addEventListener("DOMContentLoaded", () => {
-      inicializarBanco();
+      verificarSessaoInicial();
 
       // Atalho Cmd+F ou Ctrl+F
       window.addEventListener("keydown", (e) => {
